@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ร้านก๋วยเตี๋ยวเส้นเด็ด</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#fff8ed;color:#392416}
+header{background:#382016;color:white;padding:18px;text-align:center}
+nav{display:flex;justify-content:center;gap:10px;padding:12px;background:#54301e;flex-wrap:wrap}
+button{border:0;padding:10px 16px;border-radius:8px;background:#dc742b;color:white;cursor:pointer}
+nav button{background:#fff;color:#432817}
+.container{max-width:950px;margin:auto;padding:20px}
+h2{color:#743c1e}
+.hero{text-align:center;background:#713b20;color:white;padding:40px 15px}
+.hero h1{font-size:34px}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.card{background:white;border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 10px #0001}
+.food{font-size:65px}
+.price{color:#d65e20;font-weight:bold}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:8px}
+.panel{background:white;padding:18px;border-radius:14px;margin:15px 0}
+.hidden{display:none}
+.admin{background:#eee8df;min-height:100vh}
+.stat{background:#fff;padding:18px;border-radius:12px}
+footer{background:#382016;color:white;text-align:center;padding:20px}
+.itemrow{padding:12px 0;border-bottom:1px solid #eee}
+</style>
+</head>
+<body>
+
+<header>
+<h2 style="color:#ffd28c">🍜 ร้านก๋วยเตี๋ยวเส้นเด็ด</h2>
+อร่อย เข้มข้น สดใหม่ทุกวัน
+</header>
+
+<nav>
+<button onclick="showPage('shop')">หน้าร้าน</button>
+<button onclick="showPage('admin')">⚙️ หลังบ้าน</button>
+</nav>
+
+<!-- หน้าร้าน -->
+<section id="shop">
+<div class="hero">
+<h1>ก๋วยเตี๋ยวอร่อยเด็ด!</h1>
+<p>ความอร่อยที่คุณต้องลอง</p>
+</div>
+
+<div class="container">
+<h2>🍜 เมนูอาหาร</h2>
+<div class="menu" id="menu"></div>
+
+<div class="panel">
+<h2>🛒 ตะกร้าสินค้า</h2>
+<div id="cart">ยังไม่มีสินค้า</div>
+<h3 id="total">รวม 0 บาท</h3>
+
+<h3>ข้อมูลผู้สั่งซื้อ</h3>
+<input id="customer" placeholder="ชื่อผู้สั่งซื้อ">
+<input id="phone" placeholder="เบอร์โทรศัพท์">
+<input id="address" placeholder="ที่อยู่จัดส่ง">
+
+<button onclick="checkout()">ยืนยันการสั่งซื้อ</button>
+</div>
+</div>
+</section>
+
+<!-- หลังบ้าน -->
+<section id="admin" class="hidden admin">
+<div class="container">
+<h1>⚙️ ระบบจัดการร้าน</h1>
+
+<div class="menu">
+<div class="stat">
+ยอดขายทั้งหมด
+<h2 id="sales">0 บาท</h2>
+</div>
+<div class="stat">
+จำนวนออเดอร์
+<h2 id="orderCount">0</h2>
+</div>
+</div>
+
+<div class="panel">
+<h2>➕ เพิ่มเมนูอาหาร</h2>
+<input id="newName" placeholder="ชื่ออาหาร">
+<input id="newPrice" type="number" placeholder="ราคา">
+<input id="newEmoji" placeholder="รูปแทนอาหาร เช่น 🍜">
+<button onclick="addMenu()">เพิ่มเมนู</button>
+</div>
+
+<div class="panel">
+<h2>📋 จัดการเมนู</h2>
+<div id="manageMenu"></div>
+</div>
+
+<div class="panel">
+<h2>🧾 รายการสั่งซื้อ</h2>
+<div id="orders"></div>
+</div>
+</div>
+</section>
+
+<footer>
+🍜 ร้านก๋วยเตี๋ยวเส้นเด็ด ❤️
+</footer>
+
+<script>
+let foods = JSON.parse(localStorage.getItem('foods')) || [
+{id:1,name:'ก๋วยเตี๋ยวเรือ',price:50,emoji:'🍜'},
+{id:2,name:'ก๋วยเตี๋ยวต้มยำ',price:50,emoji:'🥣'},
+{id:3,name:'ก๋วยเตี๋ยวน้ำใส',price:40,emoji:'🍲'},
+{id:4,name:'ก๋วยเตี๋ยวเนื้อตุ๋น',price:60,emoji:'🥩'}
+];
+
+let cart = [];
+let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+function save(){
+ localStorage.setItem('foods',JSON.stringify(foods));
+ localStorage.setItem('orders',JSON.stringify(orders));
+}
+
+function showPage(page){
+ document.getElementById('shop').classList.toggle('hidden',page!=='shop');
+ document.getElementById('admin').classList.toggle('hidden',page!=='admin');
+ if(page==='admin') renderAdmin();
+}
+
+function renderMenu(){
+ document.getElementById('menu').innerHTML=foods.map(f=>`
+ <div class="card">
+ <div class="food">${f.emoji}</div>
+ <h3>${f.name}</h3>
+ <p class="price">${f.price} บาท</p>
+ <button onclick="addCart(${f.id})">เพิ่มลงตะกร้า</button>
+ </div>`).join('');
+}
+
+function addCart(id){
+ let f=foods.find(x=>x.id===id);
+ if(f) cart.push({...f});
+ renderCart();
+}
+
+function renderCart(){
+ let total=cart.reduce((s,x)=>s+x.price,0);
+ document.getElementById('cart').innerHTML=
+ cart.length ? cart.map((x,i)=>`
+ <div class="itemrow">
+ ${x.name} ${x.price} บาท
+ <button onclick="removeCart(${i})">ลบ</button>
+ </div>`).join(''):'ยังไม่มีสินค้า';
+ document.getElementById('total').innerText='รวม '+total+' บาท';
+}
+
+function removeCart(i){
+ cart.splice(i,1);
+ renderCart();
+}
+
+function checkout(){
+ let name=document.getElementById('customer').value.trim();
+ let phone=document.getElementById('phone').value.trim();
+ let address=document.getElementById('address').value.trim();
+
+ if(!cart.length)return alert('กรุณาเลือกอาหาร');
+ if(!name||!phone||!address)return alert('กรุณากรอกข้อมูลให้ครบ');
+
+ let total=cart.reduce((s,x)=>s+x.price,0);
+
+ orders.push({
+ id:Date.now(),
+ name,phone,address,
+ items:[...cart],
+ total,
+ status:'รอรับออเดอร์'
+ });
+
+ save();
+ cart=[];
+ renderCart();
+ document.getElementById('customer').value='';
+ document.getElementById('phone').value='';
+ document.getElementById('address').value='';
+ alert('บันทึกคำสั่งซื้อเรียบร้อย!');
+}
+
+function addMenu(){
+ let name=document.getElementById('newName').value.trim();
+ let price=Number(document.getElementById('newPrice').value);
+ let emoji=document.getElementById('newEmoji').value.trim()||'🍜';
+
+ if(!name||!Number.isFinite(price)||price<=0)
+ return alert('กรุณากรอกชื่อและราคาที่ถูกต้อง');
+
+ foods.push({id:Date.now(),name,price,emoji});
+ save();
+ renderMenu();
+ renderAdmin();
+
+ document.getElementById('newName').value='';
+ document.getElementById('newPrice').value='';
+ document.getElementById('newEmoji').value='';
+}
+
+function deleteMenu(id){
+ if(!confirm('ต้องการลบเมนูนี้หรือไม่?'))return;
+ foods=foods.filter(f=>f.id!==id);
+ save();
+ renderMenu();
+ renderAdmin();
+}
+
+function editPrice(id){
+ let f=foods.find(x=>x.id===id);
+ let p=prompt('ใส่ราคาใหม่',f.price);
+ if(p===null)return;
+ let price=Number(p);
+ if(!Number.isFinite(price)||price<=0)return alert('ราคาไม่ถูกต้อง');
+ f.price=price;
+ save();
+ renderMenu();
+ renderAdmin();
+}
+
+function changeStatus(id,status){
+ let o=orders.find(x=>x.id===id);
+ o.status=status;
+ save();
+ renderAdmin();
+}
+
+function renderAdmin(){
+ let sales=orders.reduce((s,o)=>s+o.total,0);
+ document.getElementById('sales').innerText=sales+' บาท';
+ document.getElementById('orderCount').innerText=orders.length;
+
+ document.getElementById('manageMenu').innerHTML=foods.map(f=>`
+ <div class="itemrow">
+ ${f.emoji} ${f.name} - ${f.price} บาท
+ <button onclick="editPrice(${f.id})">แก้ราคา</button>
+ <button onclick="deleteMenu(${f.id})">ลบ</button>
+ </div>`).join('')||'ยังไม่มีเมนู';
+
+ document.getElementById('orders').innerHTML=orders.slice().reverse().map(o=>`
+ <div class="itemrow">
+ <b>ออเดอร์ #${o.id}</b>
+ <p>ลูกค้า: ${o.name}</p>
+ <p>โทร: ${o.phone}</p>
+ <p>ที่อยู่: ${o.address}</p>
+ <p>${o.items.map(x=>x.name).join(', ')}</p>
+ <b>ยอดรวม ${o.total} บาท</b>
+ <p>สถานะ: ${o.status}</p>
+ <select onchange="changeStatus(${o.id},this.value)">
+ <option ${o.status==='รอรับออเดอร์'?'selected':''}>รอรับออเดอร์</option>
+ <option ${o.status==='กำลังทำอาหาร'?'selected':''}>กำลังทำอาหาร</option>
+ <option ${o.status==='กำลังจัดส่ง'?'selected':''}>กำลังจัดส่ง</option>
+ <option ${o.status==='เสร็จแล้ว'?'selected':''}>เสร็จแล้ว</option>
+ <option ${o.status==='ยกเลิก'?'selected':''}>ยกเลิก</option>
+ </select>
+ </div>`).join('')||'ยังไม่มีคำสั่งซื้อ';
+}
+
+renderMenu();
+renderCart();
+</script>
+</body>
+</html>
